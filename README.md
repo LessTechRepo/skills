@@ -69,7 +69,7 @@ If a workspace is missing, re-authorize and tick it on the consent screen, or ad
 
 ## Usage
 
-The plugin contains two skills: `less-workspace`, covering discovery, analysis, pipelines, and operations, and `less-python-sdk`, covering custom Python scripts. Agents select them automatically. Example prompts:
+The plugin contains three skills: `less-workspace`, covering discovery, analysis, pipelines, and operations; `less-python-sdk`, covering custom Python scripts; and `less-model-building`, covering model inspection, tool contracts, and (as phases land) model building. Agents select them automatically. Example prompts:
 
 ```
 What tables in my workspace hold monthly order history?
@@ -129,5 +129,8 @@ less/
   skills/less-python-sdk/
     SKILL.md                        Triggers, workflow, rules
     references/                     variables, tables, runtime
+  skills/less-model-building/
+    SKILL.md                        Model inspection, contracts, and build workflow
+    references/                     tools-overview
 ```
 

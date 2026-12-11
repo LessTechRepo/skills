@@ -10,7 +10,7 @@ Use the Less MCP tools to inspect workspaces, tables, and models, learn authorit
 ## Research and reading models
 
 1. **Resolve every id from the server.** Never invent workspace, asset, table, model, version, or node ids.
-   - Start with `listWorkspaces` / `switchWorkspace` when the user has multiple workspaces.
+   - Call `listWorkspaces` when the user names another workspace or results suggest the wrong workspace; call `switchWorkspace` only on explicit user intent or clear necessity, and tell the user when you switch (the choice persists for later calls).
    - Find assets and tables with `searchAssets`, `findTables`, and `getAssetDetail`.
    - Inspect schemas and values with `getTableMetadata`, `getSampleData`, and `analyzeData` (only on tables where `analyzable: true`).
    - Check `getLineage` before reusing or replacing an existing table or model.

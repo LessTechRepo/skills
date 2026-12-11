@@ -17,4 +17,16 @@ Call `getToolContract` without arguments for the live catalog, and `getToolContr
 
 ## Server-managed (`compilerOwned`) tools
 
-Tools marked `compilerOwned: true` (`input`, `manual_input`, `directory`, `save_table`, `destination`, `comment`, `group`) are managed by the server rather than created directly as planner operations (from phase 2b onward, inputs come from table references and sinks come from `editModel`'s `sinks` list).
+Tools marked `compilerOwned: true` (`input`, `manual_input`, `directory`, `save_table`, `destination`, `comment`, `group`) are managed by the server rather than created directly as planner operations:
+- **Inputs:** reference readable tables directly in `operation.inputs[].source` by exact `tableId` (preferred when names could collide) or unique table name.
+- **Sinks:** use `editModel`'s `sinks` list (`{ kind: "table", from, tableName, method: "overwrite" | "append" }` or `{ kind: "destination", from, destinationId, configuration }`), and `updateSinks` / `removeSinks` to modify or delete existing sinks.
+- **Documentation:** use `editModel`'s `documentation: { what, decisions?: string[] }` field to add or update the model's canvas note.
+
+## Referencing streams and columns in `editModel`
+
+- **`inputs[].source`:**
+  - A readable table id (UUID) or unique table name (wires an `input` node automatically).
+  - Another operation's `id` from the same `editModel` batch.
+  - An existing canvas node id formatted as `node:<id>` (for example `node:3`).
+- **`inputs[].targetHandle` / `sourceHandle`:** always use the exact handle names from `getToolContract` (single-input tools typically use `"default"`; joins use `"left"` / `"right"`; `filter` outputs `"true"` / `"false"`).
+- **Column references:** plain column names work when unambiguous; when joining or disambiguating across streams, qualify with `<table_or_op_id>.<col>` or `node_<id>.<col>`.

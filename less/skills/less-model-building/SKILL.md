@@ -56,13 +56,18 @@ Propose any split in the research spec before building, give intermediate tables
      - testing a branch with a supported live tool blocked by `sample` (such as GET `api`), or
      - materializing an intermediate table for a model split that satisfies the three splitting rules above.
    - **Long runs:** `mode: "full"` waits up to `waitSeconds` (default `60`, max `60`) and returns `{ runId, status: "running" }` if still active. Poll `getSessionStatus({ sessionId })` until the run finishes.
-   - **Write rules in `mode: "full"`:** Creating new workspace tables and GET `api` calls are allowed. Existing tables, `destination` nodes, and non-GET `api` nodes are skipped server-side (downstream nodes become `not_reached`); list any skipped writes as pending writes in your final report.
+   - **Write rules in `mode: "full"`:** Creating new workspace tables and GET `api` calls are allowed. Existing tables, `destination` nodes, and non-GET `api` nodes are skipped server-side (downstream nodes become `not_reached`). Run those through `runWithOutputs` with the user's approval, or list them as pending writes in your final report.
 5. **Resize only on real resource errors (`setSessionSize`).**
    - Step up (`xsmall` through `2xlarge`) only after an actual `out_of_memory` or `timeout` error, never preemptively. Resizing replaces the pod, saves the chosen size to the model, and is refused while a full run is active.
 6. **Close the session (`endSession`).**
    - Call `endSession({ sessionId, summary })` when finished. This promotes the current draft to an unpublished numbered version with `"<client> via MCP: <summary>"` and terminates the pod so credits stop accruing.
    - Report the model link, created version number, output tables/columns and row counts, any assumptions made, and any pending writes or unverified steps for the user to review or run.
 
-## Writes, approvals, and publishing (available from phase 4)
+## Writes, approvals, and publishing
 
-Gated outputs (`runWithOutputs`), asset deletion (`deleteAsset`), publishing (`publishModel`), and orchestrations (`createOrchestration`) land in phase 4.
+These tools each need the user's approval. Ask once with the exact details listed below, and don't call them on your own when the user isn't there. List them as pending in the final report instead. See `references/writes-and-approvals.md` for the full rules and the error shapes.
+
+- **`runWithOutputs`:** a full run where existing tables, destinations, and non-GET `api` calls actually write. Run it only after `runInSession` `full` passes. Show the user every write (node, kind, target), then pass all of those node ids as `expectedWrites`. If the list doesn't match the server's, nothing runs and the result lists the real writes. Show those and ask again; don't just copy them in. Long runs return a `runId`, so poll `getSessionStatus`.
+- **`publishModel`:** publishes a numbered version so schedules, orchestrations, and `executeAsset` use it. Call `endSession` first; a draft newer than the version is refused.
+- **`createOrchestration`:** runs at least two sources or published models in order, optionally on a cron schedule. Use it to chain split models after publishing each of them. Confirm the order, the schedule and timezone, and whether to continue when an asset fails.
+- **`deleteAsset`:** deletes models or tables. If anything depends on them, it refuses and lists the dependents. Show that list, and pass `acknowledgeDependents: true` only after the user accepts losing them.

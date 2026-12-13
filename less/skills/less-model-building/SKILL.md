@@ -24,7 +24,16 @@ Use the Less MCP tools to inspect workspaces, tables, and models, learn authorit
    - Call `getToolContract` with `toolIds` (up to 20) before configuring specific tools. Pass `includeExpressionGuide: true` when writing or reviewing Less expressions.
    - Contracts returned by `getToolContract` are authoritative; do not guess configuration keys or handle names.
    - See `references/tools-overview.md` for tool categories, handle conventions, and `editModel` input/sink shapes.
-4. **Confirm the spec before building** when requirements are ambiguous: list inputs, expected output grain and columns, key business rules, and whether outputs are new or existing tables. Ask clarifying questions in one batch.
+4. **Confirm the spec before building** when requirements are ambiguous: list inputs, expected output grain and columns, key business rules, whether the work stays in one model or splits across chained models, and whether each output is a new or existing table. Ask clarifying questions in one batch.
+
+## Structuring models (when to split)
+
+Default to **one model** for a request. Only split into multiple chained models (`save_table` → `input`) when **all three** hold:
+1. **Clean, intuitive grain:** the intermediate table is a real, nameable business entity, not an arbitrary mid-calculation cut.
+2. **Concrete payoff:** the intermediate table is genuinely reusable by other models/reports, or the split separates distinct domains in a large (~80+ node) flow.
+3. **Substantial models:** each resulting model does meaningful work — rarely split if a resulting model would have fewer than ~10 tools.
+
+Propose any split in the research spec before building, give intermediate tables clear names, and record in each model's `documentation` what it reads and produces.
 
 ## Build loop
 
@@ -39,14 +48,20 @@ Use the Less MCP tools to inspect workspaces, tables, and models, learn authorit
    - Every `editModel` call compiles the plan and runs empty-frame verification (`/verify-flow`) on the live modelling pod before saving. If it returns `applied: false` with `errors`, nothing was saved — read `errors`, `report`, and per-operation `operations`, fix the config or handles, and call `editModel` again.
    - Use `operations` to add steps, `updateOperations` to modify existing nodes, `removeNodeIds` to delete nodes, `sinks` / `updateSinks` / `removeSinks` to manage `save_table` or `destination` outputs, and `documentation: { what, decisions? }` to document the model on the canvas.
    - Pass `allowUnverifiedOutputs: true` only when a batch intentionally includes a tool whose output schema cannot be checked on an empty frame (for example `api` or custom code) and the pod is already reachable.
-   - Prefer several small, focused models chained via output tables over one giant canvas when work naturally splits into reusable stages.
-4. **Close the session (`endSession`).**
+4. **Verify with `runInSession` (strict escalation ladder).**
+   - **`mode: "check"`:** Fast empty-frame schema check without reading table data. Use only when you need type verification outside `editModel` (which already checks before saving).
+   - **`mode: "sample"` (default while iterating):** Runs in-memory on sampled rows (`sampleRows`, default `100`, max `1000`), strips sinks, and blocks live tools (`api`, `directory`, `geocode`, `directions`, `loop`). Pass `targets` for the branch you changed to catch cast, null, join, and formula bugs cheaply on real rows.
+   - **`mode: "full"` (use sparingly):** Runs the full engine over HTTP on full data and writes `outputSchemas` back to the draft (`source: "last_run"`). Use only when:
+     - doing the final end-to-end verification pass after `sample` passes,
+     - testing a branch with a supported live tool blocked by `sample` (such as GET `api`), or
+     - materializing an intermediate table for a model split that satisfies the three splitting rules above.
+   - **Long runs:** `mode: "full"` waits up to `waitSeconds` (default `60`, max `60`) and returns `{ runId, status: "running" }` if still active. Poll `getSessionStatus({ sessionId })` until the run finishes.
+   - **Write rules in `mode: "full"`:** Creating new workspace tables and GET `api` calls are allowed. Existing tables, `destination` nodes, and non-GET `api` nodes are skipped server-side (downstream nodes become `not_reached`); list any skipped writes as pending writes in your final report.
+5. **Resize only on real resource errors (`setSessionSize`).**
+   - Step up (`xsmall` through `2xlarge`) only after an actual `out_of_memory` or `timeout` error, never preemptively. Resizing replaces the pod, saves the chosen size to the model, and is refused while a full run is active.
+6. **Close the session (`endSession`).**
    - Call `endSession({ sessionId, summary })` when finished. This promotes the current draft to an unpublished numbered version with `"<client> via MCP: <summary>"` and terminates the pod so credits stop accruing.
-   - Report the model link, created version number, output tables/columns, any assumptions made, and any unverified steps for the user to review or run.
-
-## Runs and compute (available from phases 3a–3b)
-
-`runInSession` (`check`/`sample` in phase 3a, `full` in phase 3b) and `setSessionSize` land in phases 3a–3b.
+   - Report the model link, created version number, output tables/columns and row counts, any assumptions made, and any pending writes or unverified steps for the user to review or run.
 
 ## Writes, approvals, and publishing (available from phase 4)
 

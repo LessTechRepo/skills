@@ -56,7 +56,7 @@ These tools need the user's approval:
 - `createOrchestration` runs published models in order, optionally on a schedule.
 - `deleteAsset` deletes models or tables; it refuses while dependents exist until the user accepts losing them.
 
-Show the user exactly what will be written, published, scheduled, or deleted before calling. If the user isn't there, list these as pending in the report. For `runWithOutputs`, set `targets` to the gated write steps: the verification run already wrote the new tables, and rerunning append-mode tables duplicates rows. See `references/writes-and-approvals.md` for the details and error handling.
+Show the user exactly what will be written, published, scheduled, or deleted before calling. If the user isn't there, list these as pending in the report. For `runWithOutputs`, set `targets` to the skipped writes plus any `not_reached` steps downstream of them: the verification run already wrote the other new tables, and rerunning append-mode tables duplicates rows. See `references/writes-and-approvals.md` for the details and error handling.
 
 ## Final report
 

@@ -18,7 +18,7 @@ Reads need no approval. Each gated tool is a separate tool, so the client asks t
 
 1. Get `runInSession` `full` to pass first. Its result lists the skipped writes.
 2. Show the user every write: node id, kind (`new_table`, `existing_table`, `destination`, `api`), and target (table name, destination, or URL).
-3. Call `runWithOutputs({ sessionId, targets?, expectedWrites, waitSeconds? })`. `expectedWrites` holds the node ids of all writing steps in the targeted subgraph, new tables included.
+3. Call `runWithOutputs({ sessionId, targets?, expectedWrites, waitSeconds? })`. `expectedWrites` holds the node ids of all writing steps in the targeted subgraph, new tables included. The verification run already wrote the new tables, so set `targets` to the gated write steps; rerunning the whole model appends the same rows again to append-mode tables.
 4. On `error: "expected_writes_mismatch"`, nothing ran. The result has `writes`, `missing`, and `unexpected`. Show the corrected list to the user before retrying.
 5. Writes are only allowed while this run is active. Once it finishes, fails, or is cancelled, existing-table writes are refused again.
 

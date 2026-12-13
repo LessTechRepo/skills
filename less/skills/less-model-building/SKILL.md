@@ -24,7 +24,7 @@ Use the Less MCP tools to inspect workspaces, tables, and models, learn authorit
    - Call `getToolContract` with `toolIds` (up to 20) before configuring specific tools. Pass `includeExpressionGuide: true` when writing or reviewing Less expressions.
    - Contracts returned by `getToolContract` are authoritative; do not guess configuration keys or handle names.
    - See `references/tools-overview.md` for tool categories, handle conventions, and `editModel` input/sink shapes.
-4. **Confirm the spec before building** when requirements are ambiguous: list inputs, expected output grain and columns, key business rules, whether the work stays in one model or splits across chained models, and whether each output is a new or existing table. Ask clarifying questions in one batch.
+4. **Confirm the spec before building.** Before calling `startSession`, confirm in one batch any ambiguities across: input tables, expected output grain and columns, key business rules, **model name(s) and destination folder** (inspect existing folders first rather than defaulting blindly), whether the work stays in one model or splits into chained models (and why), and whether each output is a new or existing table.
 
 ## Structuring models (when to split)
 

@@ -37,7 +37,7 @@ Before `startSession`, ask in one batch about anything unclear:
    - Use `full` only for the final end-to-end pass, for live tools that `sample` blocks, or to materialize a split's intermediate table.
    - Poll `getSessionStatus` when a run returns a `runId`.
 4. Step up with `setSessionSize` only after a real `out_of_memory` or `timeout` error, and step back down when the heavy part is done.
-5. `endSession` saves a numbered version and stops the pod.
+5. Run any approved `runWithOutputs` writes while the session is still open, then call `endSession` to save a numbered version and stop the pod.
 
 ## Working unattended
 
